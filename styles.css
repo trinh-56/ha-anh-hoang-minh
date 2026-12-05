@@ -1092,3 +1092,47 @@ body.is-locked {
     overflow: visible;
   }
 }
+
+/* ---------- Music button: stays at the top right of the 480px column once the card is open ---------- */
+.music-toggle {
+  position: fixed;
+  top: max(14px, env(safe-area-inset-top));
+  right: calc(var(--bleed) + max(14px, env(safe-area-inset-right)));
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--rose);
+  border-radius: 50%;
+  background: rgba(255, 252, 247, 0.85);
+  color: var(--mauve);
+  cursor: pointer;
+  box-shadow: 0 2px 10px rgba(122, 0, 0, 0.18);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  animation: music-in 400ms var(--ease-out) both;
+}
+
+.music-toggle:focus-visible {
+  outline: 3px solid var(--mauve);
+  outline-offset: 2px;
+}
+
+.music-toggle .icon-off,
+.music-toggle[aria-pressed="false"] .icon-on {
+  display: none;
+}
+
+.music-toggle[aria-pressed="false"] .icon-off {
+  display: block;
+}
+
+@keyframes music-in {
+  from { opacity: 0; transform: scale(0.8); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .music-toggle { animation: none; }
+}

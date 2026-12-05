@@ -16,10 +16,58 @@ const FADE_OUT = 0.12;
 const intro = document.getElementById('intro');
 const openCard = intro.querySelector('.open-card');
 
+// Background music. Browsers only allow sound after a tap, so the song starts when the guest taps "Mở thiệp".
+// The round button (top right) turns it off and on; a guest who turned it off is not played to again on their next visit.
+const bgm = document.getElementById('bgm');
+const musicBtn = document.getElementById('music-toggle');
+const MUSIC_KEY = 'music-off';
+const storage = {
+  get: () => { try { return localStorage.getItem(MUSIC_KEY) === '1'; } catch { return false; } },
+  set: (off) => { try { localStorage.setItem(MUSIC_KEY, off ? '1' : '0'); } catch { /* private mode: ignore */ } },
+};
+
+function showMusicState(playing) {
+  musicBtn.setAttribute('aria-pressed', String(playing));
+  musicBtn.setAttribute('aria-label', playing ? 'Tắt nhạc' : 'Bật nhạc');
+}
+
+async function playMusic() {
+  try {
+    await bgm.play();
+    showMusicState(true);
+  } catch (err) {
+    console.warn('Music could not start:', err);
+    showMusicState(false);
+  }
+}
+
+bgm.addEventListener('error', () => { musicBtn.hidden = true; }); // song file missing: no dead button
+
+musicBtn.addEventListener('click', () => {
+  if (bgm.paused) {
+    storage.set(false);
+    playMusic();
+  } else {
+    bgm.pause();
+    storage.set(true);
+    showMusicState(false);
+  }
+});
+
+// Stop the song when the guest leaves the tab or locks the phone; carry on when they return (unless they turned it off).
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) bgm.pause();
+  else if (!musicBtn.hidden && !storage.get() && musicBtn.getAttribute('aria-pressed') === 'true') playMusic();
+});
+
 openCard.addEventListener('click', () => {
   intro.classList.add('is-open');
   document.body.classList.remove('is-locked');
   intro.classList.add('fade');
+
+  musicBtn.hidden = false;
+  if (storage.get()) showMusicState(false);
+  else playMusic();
 });
 
 // Coming back via the browser's back/forward cache would keep the page opened and scrolled: replay the intro instead.
@@ -29,6 +77,8 @@ window.addEventListener('pageshow', (e) => {
   document.body.classList.add('is-locked');
   intro.classList.remove('fade');
   intro.style.opacity = '';
+  bgm.pause();
+  musicBtn.hidden = true;
   window.scrollTo(0, 0);
 });
 
